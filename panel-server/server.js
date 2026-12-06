@@ -173,7 +173,29 @@ app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,host:HOST,port:V
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
 app.post("/api/bots/:id/start",requireAuth,(req,res)=>res.json(startBot(req.params.id)));
-app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));\napp.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });\nasync function readServerStatus(c) {\n  const host = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;\n  const edition = c.edition || "java";\n  const address = `${host}:${c.port}`;\n  const response = await fetch(`${STATUS_API}/${edition}/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(8000) });\n  if (!response.ok) throw new Error(`Status service HTTP ${response.status}`);\n  const data = await response.json();\n  const online = Number(data.players?.online ?? 0), max = Number(data.players?.max ?? 0);\n  return { online: data.online === true, count: online, max, raw: data };\n}\nasync function checkMonitor(id) {\n  const b=bots[id], c=configs[id]; if(!b?.monitor || b.checking) return; b.checking=true;\n  try { const s=await readServerStatus(c); b.players=`${s.count} / ${s.max}`; b.status=s.online ? "online" : (s.count===0 && s.max===0 ? "offline" : "unknown");\n    if (!s.online && s.count===0 && s.max===0) { addLog(id,"[STATUS] Players 0 / 0 — server offline; starting bot."); if(!b.proc) startBot(id); }\n    else if (s.online || s.max>0 || s.count>0) { b.status="online"; if(b.proc){ addLog(id,`[STATUS] Server online (${s.count} / ${s.max}) — stopping bot and reconnect loop.`); stopBot(id); } }\n    else { addLog(id,"[STATUS] Server state unknown; leaving bot unchanged."); }\n  } catch(e) { b.status="unknown"; b.players="unknown"; addLog(id,`[STATUS] Check failed; no automatic action taken: ${e.message}`); }\n  finally { b.checking=false; broadcastState(); }\n}\nfunction startMonitor(id) { const b=bots[id]; if(!b)return {ok:false,error:"Unknown bot"}; if(b.monitor)return {ok:true}; b.monitor=setInterval(()=>checkMonitor(id),30000); b.status="checking"; addLog(id,"[STATUS] Player Status Auto Mode enabled (checks every 30 seconds)."); checkMonitor(id); broadcastState(); return {ok:true}; }\nfunction stopMonitor(id) { const b=bots[id]; if(!b)return; if(b.monitor)clearInterval(b.monitor); b.monitor=null; b.status="monitor off"; broadcastState(); }\napp.post("/api/bots/:id/monitor/start",requireAuth,(req,res)=>res.json(startMonitor(req.params.id)));\napp.post("/api/bots/:id/monitor/stop",requireAuth,(req,res)=>{stopMonitor(req.params.id);addLog(req.params.id,"[STATUS] Player Status Auto Mode disabled.");res.json({ok:true});});
+app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));\napp.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });\nasync function readServerStatus(c) {
+  const host = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;
+  const edition = c.edition || "java";
+  const address = `${host}:${c.port}`;
+  const response = await fetch(`${STATUS_API}/${edition}/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`Status service HTTP ${response.status}`);
+  const data = await response.json();
+  const online = Number(data.players?.online ?? 0), max = Number(data.players?.max ?? 0);
+  return { online: data.online === true, count: online, max, raw: data };
+}
+async function checkMonitor(id) {
+  const b=bots[id], c=configs[id]; if(!b?.monitor || b.checking) return; b.checking=true;
+  try { const s=await readServerStatus(c); b.players=`${s.count} / ${s.max}`; b.status=s.online ? "online" : (s.count===0 && s.max===0 ? "offline" : "unknown");
+    if (!s.online && s.count===0 && s.max===0) { addLog(id,"[STATUS] Players 0 / 0 — server offline; starting bot."); if(!b.proc) startBot(id); }
+    else if (s.online || s.max>0 || s.count>0) { b.status="online"; if(b.proc){ addLog(id,`[STATUS] Server online (${s.count} / ${s.max}) — stopping bot and reconnect loop.`); stopBot(id); } }
+    else { addLog(id,"[STATUS] Server state unknown; leaving bot unchanged."); }
+  } catch(e) { b.status="unknown"; b.players="unknown"; addLog(id,`[STATUS] Check failed; no automatic action taken: ${e.message}`); }
+  finally { b.checking=false; broadcastState(); }
+}
+function startMonitor(id) { const b=bots[id]; if(!b)return {ok:false,error:"Unknown bot"}; if(b.monitor)return {ok:true}; b.monitor=setInterval(()=>checkMonitor(id),30000); b.status="checking"; addLog(id,"[STATUS] Player Status Auto Mode enabled (checks every 30 seconds)."); checkMonitor(id); broadcastState(); return {ok:true}; }
+function stopMonitor(id) { const b=bots[id]; if(!b)return; if(b.monitor)clearInterval(b.monitor); b.monitor=null; b.status="monitor off"; broadcastState(); }
+app.post("/api/bots/:id/monitor/start",requireAuth,(req,res)=>res.json(startMonitor(req.params.id)));
+app.post("/api/bots/:id/monitor/stop",requireAuth,(req,res)=>{stopMonitor(req.params.id);addLog(req.params.id,"[STATUS] Player Status Auto Mode disabled.");res.json({ok:true});});
 app.post("/api/bots/:id/send",requireAuth,(req,res)=>{
   const b=bots[req.params.id];
   if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
