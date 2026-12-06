@@ -173,7 +173,9 @@ app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,host:HOST,port:V
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
 app.post("/api/bots/:id/start",requireAuth,(req,res)=>res.json(startBot(req.params.id)));
-app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));\napp.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });\nasync function readServerStatus(c) {
+app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));
+app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });
+async function readServerStatus(c) {
   const host = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;
   const edition = c.edition || "java";
   const address = `${host}:${c.port}`;
