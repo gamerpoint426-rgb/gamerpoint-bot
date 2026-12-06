@@ -59,7 +59,7 @@ const configs = {
 const savedConfigs = loadSavedConfigs();
 for (const id of Object.keys(configs)) {
   if (savedConfigs[id] && typeof savedConfigs[id] === "object") Object.assign(configs[id], savedConfigs[id]);
-  delete configs[id].target; delete configs[id].mode; delete configs[id].proxyHost;
+  delete configs[id].target; delete configs[id].mode; delete configs[id].proxyHost; configs[id].statusCheckInterval=5000;
 }
 saveConfigs();
 
@@ -143,7 +143,6 @@ function updateConfig(id, body) {
   for (const [key, min, max] of [["disconnectInterval",0,86400000],["routeDelay",0,600000],["loginDelay",0,60000]]) {
     if (body[key] !== undefined) { const n = Number(body[key]); if (!Number.isFinite(n) || n < min || n > max) return { ok:false, error:`Invalid ${key}` }; c[key] = Math.round(n); }
   }
-  if (body.statusCheckInterval !== undefined) { const n=Number(body.statusCheckInterval); if(!Number.isFinite(n)||n<1||n>300) return {ok:false,error:"Status check interval must be 1-300 seconds"}; c.statusCheckInterval=Math.round(n*1000); }
   if (body.reconnectDelay !== undefined) { const n = Number(body.reconnectDelay); if (!Number.isFinite(n) || n < 3000 || n > 86400000) return { ok:false, error:"Invalid reconnect delay (3-86400 seconds)" }; c.reconnectDelay = Math.round(n); }
   if (!saveConfigs()) return { ok:false, error:"Could not save settings on server" };
   return { ok: true };
@@ -235,7 +234,7 @@ app.post("/api/bots/:id/clear",requireAuth,(req,res)=>{
   const b=bots[req.params.id]; if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
   b.log=[]; if(wss) wss.clients.forEach(ws=>{if(ws.readyState===WebSocket.OPEN&&ws.authed) ws.send(JSON.stringify({type:"clear",id:req.params.id}));}); res.json({ok:true});
 });
-app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);const seconds=Math.max(1,Number(configs[id].statusCheckInterval)||5);bots[id].monitor=setInterval(()=>checkMonitor(id),seconds*1000);addLog(id,`[STATUS] Check interval changed to ${seconds} seconds.`);}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>startBot(id),1000);}res.json(r);});
+app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);bots[id].monitor=setInterval(()=>checkMonitor(id),5000);addLog(id,"[STATUS] Monitoring continues every 5 seconds.");}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>startBot(id),1000);}res.json(r);});
 
 const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,path:"/ws"});
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
