@@ -59,6 +59,7 @@ const configs = {
 const savedConfigs = loadSavedConfigs();
 for (const id of Object.keys(configs)) {
   if (savedConfigs[id] && typeof savedConfigs[id] === "object") Object.assign(configs[id], savedConfigs[id]);
+  delete configs[id].target; delete configs[id].mode; delete configs[id].proxyHost;
 }
 saveConfigs();
 
@@ -208,7 +209,7 @@ app.post("/api/bots/:id/clear",requireAuth,(req,res)=>{
   const b=bots[req.params.id]; if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
   b.log=[]; if(wss) wss.clients.forEach(ws=>{if(ws.readyState===WebSocket.OPEN&&ws.authed) ws.send(JSON.stringify({type:"clear",id:req.params.id}));}); res.json({ok:true});
 });
-app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const r=updateConfig(req.params.id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(req.params.id,"[panel] Settings updated");broadcastState();if(bots[req.params.id].proc){stopBot(req.params.id);setTimeout(()=>startBot(req.params.id),1000);}res.json(r);});
+app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);const seconds=Math.max(1,Number(configs[id].statusCheckInterval)||5);bots[id].monitor=setInterval(()=>checkMonitor(id),seconds*1000);addLog(id,`[STATUS] Check interval changed to ${seconds} seconds.`);}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>startBot(id),1000);}res.json(r);});
 
 const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,path:"/ws"});
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
