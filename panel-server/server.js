@@ -64,7 +64,7 @@ for (const id of Object.keys(configs)) {
 saveConfigs();
 
 const bots = {};
-for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false };
+for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false, loginOff: !!configs[id].loginOff };
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
 // Authentication is carried by a signed cookie, so a Render restart cannot invalidate
 // the panel session merely because the server cannot write /data. No plaintext password is stored.
@@ -104,7 +104,7 @@ function state() {
   const out = {};
   for (const id of Object.keys(bots)) {
     const c = configs[id];
-    out[id] = { running: !!bots[id].proc, name: c.name, edition: c.edition || "java", host: c.host, port: c.port, monitor: !!bots[id].monitor, serverStatus: bots[id].status, players: bots[id].players, password: c.password, disconnectInterval: c.disconnectInterval, reconnectDelay: c.reconnectDelay, routeDelay: c.routeDelay, loginDelay: c.loginDelay, statusCheckInterval: c.statusCheckInterval || 5000 };
+    out[id] = { running: !!bots[id].proc, name: c.name, edition: c.edition || "java", host: c.host, port: c.port, monitor: !!bots[id].monitor, loginOff: !!bots[id].loginOff, serverStatus: bots[id].status, players: bots[id].players, password: c.password, disconnectInterval: c.disconnectInterval, reconnectDelay: c.reconnectDelay, routeDelay: c.routeDelay, loginDelay: c.loginDelay, statusCheckInterval: c.statusCheckInterval || 5000 };
   }
   return out;
 }
@@ -166,9 +166,10 @@ app.get("/health",(_req,res)=>res.status(200).send("GamerPointMC Bot Panel OK"))
 app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
-app.post("/api/bots/:id/start",requireAuth,(req,res)=>res.json(startBot(req.params.id)));
+app.post("/api/bots/:id/start",requireAuth,(req,res)=>{const id=req.params.id;if(!bots[id])return res.status(404).json({ok:false,error:"Unknown bot"});if(bots[id].loginOff)return res.status(409).json({ok:false,error:"Login is OFF. Press Login On first."});res.json(startBot(id));});
 app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));
-app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });
+app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); configs[id].loginOff=true; b.loginOff=true; stopMonitor(id); const result=stopBot(id); if(!saveConfigs())return res.status(500).json({ok:false,error:"Could not save Login Off state"}); addLog(id,"[panel] LOGIN OFF: bot stopped and automatic status checks disabled until Login On."); broadcastState(); res.json({ok:true,stopped:result.ok,loginOff:true}); });
+app.post("/api/bots/:id/login-on",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); configs[id].loginOff=false; b.loginOff=false; if(!saveConfigs())return res.status(500).json({ok:false,error:"Could not save Login On state"}); addLog(id,"[panel] LOGIN ON: automatic status checks re-enabled."); const result=startMonitor(id); broadcastState(); res.json({ok:result.ok,loginOff:false}); });
 async function readServerStatus(c) {
   const host = c.host;
   const edition = c.edition || "java";
@@ -189,6 +190,9 @@ async function checkMonitor(id) {
   b.checking=true;
   try {
     const s=await readServerStatus(c);
+    // A Login Off or per-bot monitor stop may happen while the HTTP request is in flight.
+    // Re-check the switch before taking any automatic action.
+    if (!b.monitor || b.loginOff) return;
     b.players=s.count + " / " + s.max;
     if (s.offline) {
       b.status="offline";
@@ -207,6 +211,7 @@ async function checkMonitor(id) {
 function startMonitor(id) {
   const b=bots[id];
   if (!b) return {ok:false,error:"Unknown bot"};
+  if (b.loginOff) return {ok:false,error:"Login is OFF. Press Login On first."};
   if (b.monitor) return {ok:true};
   b.monitor=setInterval(()=>checkMonitor(id),5000);
   b.status="checking";
@@ -242,5 +247,5 @@ server.listen(PORT,"0.0.0.0",()=>{
   console.log(`GamerPointMC panel listening on 0.0.0.0:${PORT}`);
   // Start monitoring automatically after every panel restart. Each bot is
   // started/stopped only by its server player-count status.
-  setTimeout(()=>Object.keys(configs).forEach(startMonitor),1000);
+  setTimeout(()=>Object.keys(configs).filter(id=>!bots[id].loginOff).forEach(startMonitor),1000);
 });
