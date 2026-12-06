@@ -234,7 +234,7 @@ app.post("/api/bots/:id/clear",requireAuth,(req,res)=>{
   const b=bots[req.params.id]; if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
   b.log=[]; if(wss) wss.clients.forEach(ws=>{if(ws.readyState===WebSocket.OPEN&&ws.authed) ws.send(JSON.stringify({type:"clear",id:req.params.id}));}); res.json({ok:true});
 });
-app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);bots[id].monitor=setInterval(()=>checkMonitor(id),5000);addLog(id,"[STATUS] Monitoring continues every 5 seconds.");}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>startBot(id),1000);}res.json(r);});
+app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);bots[id].monitor=setInterval(()=>checkMonitor(id),5000);addLog(id,"[STATUS] Monitoring continues every 5 seconds.");}broadcastState();if(bots[id].proc){const shouldRun=bots[id].status==="offline";stopBot(id);if(shouldRun)setTimeout(()=>{if(!bots[id].proc&&bots[id].monitor&&bots[id].status==="offline")startBot(id);},1200);}res.json(r);});
 
 const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,path:"/ws"});
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
