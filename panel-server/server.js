@@ -68,7 +68,7 @@ for (const id of Object.keys(configs)) {
 saveConfigs();
 
 const bots = {};
-for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null };
+for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false };
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
 // Authentication is carried by a signed cookie, so a Render restart cannot invalidate
 // the panel session merely because the server cannot write /data. No plaintext password is stored.
@@ -122,7 +122,8 @@ function startBot(id) {
   if (b.proc) return { ok: false, error: "Bot already running" };
   const connectHost = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;
   const env = { ...process.env, BOT_EDITION: c.edition || "java", VELOCITY_HOST: HOST, VELOCITY_PORT: String(VELOCITY_PORT), BOT_HOST: connectHost, BOT_PORT: String(c.port), DIRECT_CONNECT: c.mode === "direct" ? "true" : "false", BOT_TARGET: c.target, BOT_PASSWORD: c.password, BOT_NAME: c.name, DISCONNECT_INTERVAL_MS: String(c.disconnectInterval), RECONNECT_DELAY_MS: String(c.reconnectDelay), ROUTE_DELAY_MS: String(c.routeDelay), LOGIN_DELAY_MS: String(c.loginDelay), MC_VERSION: process.env.MC_VERSION || "1.21.11" };
-  const child = spawn(process.execPath, [BOT_ENTRY], { cwd: ROOT, env, stdio: ["pipe", "pipe", "pipe"] });
+  const entry = (c.edition || "java") === "bedrock" ? path.join(ROOT, "bedrock-bot.js") : BOT_ENTRY;
+  const child = spawn(process.execPath, [entry], { cwd: ROOT, env, stdio: ["pipe", "pipe", "pipe"] });
   b.proc = child; b.actualServer = "connecting"; b.lastStart = Date.now();
   addLog(id, `STARTED ${c.name} -> ${c.target} @ ${connectHost}:${c.port} (${c.mode})`);
   child.stdout.on("data", d => d.toString().split(/\r?\n/).filter(Boolean).forEach(x => { const detected = detectServer(x); if (detected) b.actualServer = detected; addLog(id, x); broadcastState(); }));
