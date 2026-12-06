@@ -173,23 +173,49 @@ app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.par
 async function readServerStatus(c) {
   const host = c.host;
   const edition = c.edition || "java";
-  const address = `${host}:${c.port}`;
-  const response = await fetch(`${STATUS_API}/${edition}/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error(`Status service HTTP ${response.status}`);
+  const address = host + ":" + c.port;
+  // Keep the request timeout below the 5-second polling period.
+  const response = await fetch(STATUS_API + "/" + edition + "/" + encodeURIComponent(address), { signal: AbortSignal.timeout(4500) });
+  if (!response.ok) throw new Error("Status service HTTP " + response.status);
   const data = await response.json();
-  const online = Number(data.players?.online ?? 0), max = Number(data.players?.max ?? 0);
-  return { online: data.online === true || max > 0 || online > 0, count: online, max, raw: data };
+  if (!data.players || data.players.online == null || data.players.max == null) throw new Error("Status response did not include a valid player count");
+  const count = Number(data.players.online), max = Number(data.players.max);
+  if (!Number.isFinite(count) || !Number.isFinite(max) || count < 0 || max < 0) throw new Error("Status response contained an invalid player count");
+  // Only exactly 0 / 0 is offline. 0 / 100 is ONLINE.
+  return { offline: count === 0 && max === 0, count, max };
 }
 async function checkMonitor(id) {
-  const b=bots[id], c=configs[id]; if(!b?.monitor || b.checking) return; b.checking=true;
-  try { const s=await readServerStatus(c); b.players=`${s.count} / ${s.max}`; b.status=s.online ? "online" : (s.count===0 && s.max===0 ? "offline" : "unknown");
-    if (!s.online && s.count===0 && s.max===0) { addLog(id,"[STATUS] Players 0 / 0 — server offline; starting bot."); if(!b.proc) startBot(id); }
-    else if (s.online || s.max>0 || s.count>0) { b.status="online"; if(b.proc){ addLog(id,`[STATUS] Server online (${s.count} / ${s.max}) — stopping bot and reconnect loop.`); stopBot(id); } }
-    else { addLog(id,"[STATUS] Server state unknown; leaving bot unchanged."); }
-  } catch(e) { b.status="unknown"; b.players="unknown"; addLog(id,`[STATUS] Check failed; no automatic action taken: ${e.message}`); }
-  finally { b.checking=false; broadcastState(); }
+  const b=bots[id], c=configs[id];
+  if (!b?.monitor || b.checking) return;
+  b.checking=true;
+  try {
+    const s=await readServerStatus(c);
+    b.players=s.count + " / " + s.max;
+    if (s.offline) {
+      b.status="offline";
+      if (!b.proc) { addLog(id,"[STATUS] Players 0 / 0 — server offline; starting bot."); startBot(id); }
+      else addLog(id,"[STATUS] Players 0 / 0 — server offline; bot is already running.");
+    } else {
+      b.status="online";
+      if (b.proc) { addLog(id,"[STATUS] Players " + s.count + " / " + s.max + " — server online; stopping bot."); stopBot(id); }
+      else addLog(id,"[STATUS] Players " + s.count + " / " + s.max + " — server online; bot is stopped.");
+    }
+  } catch(e) {
+    b.status="unknown"; b.players="unknown";
+    addLog(id,"[STATUS] Check failed; no automatic action taken: " + e.message);
+  } finally { b.checking=false; broadcastState(); }
 }
-function startMonitor(id) { const b=bots[id]; if(!b)return {ok:false,error:"Unknown bot"}; if(b.monitor)return {ok:true}; const seconds=Math.max(1,Number(configs[id].statusCheckInterval)||5); b.monitor=setInterval(()=>checkMonitor(id),seconds*1000); b.status="checking"; addLog(id,`[STATUS] Player Status Auto Mode enabled (checks every ${seconds} seconds).`); checkMonitor(id); broadcastState(); return {ok:true}; }
+function startMonitor(id) {
+  const b=bots[id];
+  if (!b) return {ok:false,error:"Unknown bot"};
+  if (b.monitor) return {ok:true};
+  b.monitor=setInterval(()=>checkMonitor(id),5000);
+  b.status="checking";
+  addLog(id,"[STATUS] Automatic server monitoring enabled (checks every 5 seconds).");
+  checkMonitor(id);
+  broadcastState();
+  return {ok:true};
+}
 function stopMonitor(id) { const b=bots[id]; if(!b)return; if(b.monitor)clearInterval(b.monitor); b.monitor=null; b.status="monitor off"; broadcastState(); }
 app.post("/api/bots/:id/monitor/start",requireAuth,(req,res)=>res.json(startMonitor(req.params.id)));
 app.post("/api/bots/:id/monitor/stop",requireAuth,(req,res)=>{stopMonitor(req.params.id);addLog(req.params.id,"[STATUS] Player Status Auto Mode disabled.");res.json({ok:true});});
@@ -213,5 +239,9 @@ app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;c
 
 const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,path:"/ws"});
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
-server.listen(PORT,"0.0.0.0",()=>console.log(`GamerPointMC panel listening on 0.0.0.0:${PORT}`));
-if(process.env.AUTO_START!=="0")setTimeout(()=>Object.keys(configs).forEach(startBot),1000);
+server.listen(PORT,"0.0.0.0",()=>{
+  console.log(`GamerPointMC panel listening on 0.0.0.0:${PORT}`);
+  // Start monitoring automatically after every panel restart. Each bot is
+  // started/stopped only by its server player-count status.
+  setTimeout(()=>Object.keys(configs).forEach(startMonitor),1000);
+});
