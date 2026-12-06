@@ -11,10 +11,6 @@ const PORT = Number(process.env.PORT || process.env.PANEL_PORT || 3000);
 const PANEL_PASSWORD = process.env.PANEL_PASSWORD || "NotgpPanel1";
 const ROOT = path.resolve(__dirname, "..");
 const BOT_ENTRY = process.env.BOT_ENTRY || path.join(ROOT, "bot.js");
-const HOST = process.env.VELOCITY_HOST || "play.gamerpointmc.qzz.io";
-const VELOCITY_PORT = Number(process.env.VELOCITY_PORT || 25565);
-const DEFAULT_PROXY_RECONNECT = 60000;
-const DEFAULT_DIRECT_RECONNECT = 300000;
 const DEFAULT_DISCONNECT = Number(process.env.DISCONNECT_INTERVAL_MS || 0);
 const DEFAULT_ROUTE = Number(process.env.ROUTE_DELAY_MS || 10000);
 const DEFAULT_LOGIN = Number(process.env.LOGIN_DELAY_MS || 1500);
@@ -25,7 +21,6 @@ function ensureWritableDir(dir) {
 }
 const DATA_DIR = ensureWritableDir(REQUESTED_DATA_DIR);
 const CONFIG_FILE = process.env.CONFIG_FILE || path.join(DATA_DIR, "bot-config.json");
-const SERVER_OPTIONS = ["hub", "arcade", "bedwars", "skybwars"];
 
 function loadSavedConfigs() {
   try {
@@ -51,15 +46,15 @@ function saveConfigs() {
 }
 
 const configs = {
-  "1": { name: "Hub", target: "hub", mode: "direct", host: process.env.BOT1_HOST || "play.gamerpointmc.qzz.io", proxyHost: HOST, port: Number(process.env.BOT1_PORT || 25565), password: process.env.BOT1_PASSWORD || "Notgpbot1", disconnectInterval: 0, reconnectDelay: DEFAULT_PROXY_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "2": { name: "Arcade", target: "arcade", mode: "proxy", host: process.env.BOT2_HOST || "play.gamerpointmc.qzz.io", proxyHost: HOST, port: Number(process.env.BOT2_PORT || 25565), password: process.env.BOT2_PASSWORD || "Notgpbot2", disconnectInterval: 0, reconnectDelay: DEFAULT_PROXY_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "3": { name: "Bedwars", target: "bedwars", mode: "proxy", host: process.env.BOT3_HOST || "play.gamerpointmc.qzz.io", proxyHost: HOST, port: Number(process.env.BOT3_PORT || 25565), password: process.env.BOT3_PASSWORD || "Notgpbot3", disconnectInterval: 0, reconnectDelay: DEFAULT_PROXY_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "4": { name: "Skywars", target: "skywars", mode: "direct", host: process.env.BOT4_HOST || "gamerpoint.mcsh.io", proxyHost: HOST, port: Number(process.env.BOT4_PORT || 25565), password: process.env.BOT4_PASSWORD || "Notgpbot4", disconnectInterval: 0, reconnectDelay: DEFAULT_DIRECT_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "5": { name: "Wammu", target: "hub", mode: "direct", host: process.env.BOT5_HOST || "gpmcsurvival.mcsh.io", proxyHost: HOST, port: Number(process.env.BOT5_PORT || 25565), password: process.env.BOT5_PASSWORD || "Notgpbot5", disconnectInterval: 0, reconnectDelay: DEFAULT_DIRECT_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "6": { name: "cat", target: "hub", mode: "direct", host: process.env.BOT6_HOST || "gpmcminigame.mcsh.io", proxyHost: HOST, port: Number(process.env.BOT6_PORT || 25565), password: process.env.BOT6_PASSWORD || "Notgpbot6", disconnectInterval: 0, reconnectDelay: DEFAULT_DIRECT_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "7": { name: "Wammmu", target: "hub", mode: "direct", host: process.env.BOT7_HOST || "gamerpointmc904.mcsh.io", proxyHost: HOST, port: Number(process.env.BOT7_PORT || 25565), password: process.env.BOT7_PASSWORD || "Notgpbot7", disconnectInterval: 0, reconnectDelay: DEFAULT_DIRECT_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN },
-  "8": { name: "meamea", target: "hub", mode: "direct", host: process.env.BOT8_HOST || "gpmcbot8.mcsh.io", proxyHost: HOST, port: Number(process.env.BOT8_PORT || 25565), password: process.env.BOT8_PASSWORD || "Notgpbot8", disconnectInterval: 0, reconnectDelay: DEFAULT_DIRECT_RECONNECT, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN }
-};
+  "1": { name: "Hub", host: process.env.BOT1_HOST || "play.gamerpointmc.qzz.io", port: Number(process.env.BOT1_PORT || 25565), edition: "java", password: process.env.BOT1_PASSWORD || "Notgpbot1", disconnectInterval: 0, reconnectDelay: 60000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "2": { name: "Arcade", host: process.env.BOT2_HOST || "play.gamerpointmc.qzz.io", port: Number(process.env.BOT2_PORT || 25565), edition: "java", password: process.env.BOT2_PASSWORD || "Notgpbot2", disconnectInterval: 0, reconnectDelay: 60000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "3": { name: "Bedwars", host: process.env.BOT3_HOST || "play.gamerpointmc.qzz.io", port: Number(process.env.BOT3_PORT || 25565), edition: "java", password: process.env.BOT3_PASSWORD || "Notgpbot3", disconnectInterval: 0, reconnectDelay: 60000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "4": { name: "Skywars", host: process.env.BOT4_HOST || "gamerpoint.mcsh.io", port: Number(process.env.BOT4_PORT || 25565), edition: "java", password: process.env.BOT4_PASSWORD || "Notgpbot4", disconnectInterval: 0, reconnectDelay: 300000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "5": { name: "Wammu", host: process.env.BOT5_HOST || "gpmcsurvival.mcsh.io", port: Number(process.env.BOT5_PORT || 25565), edition: "java", password: process.env.BOT5_PASSWORD || "Notgpbot5", disconnectInterval: 0, reconnectDelay: 300000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "6": { name: "cat", host: process.env.BOT6_HOST || "gpmcminigame.mcsh.io", port: Number(process.env.BOT6_PORT || 25565), edition: "java", password: process.env.BOT6_PASSWORD || "Notgpbot6", disconnectInterval: 0, reconnectDelay: 300000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "7": { name: "Wammmu", host: process.env.BOT7_HOST || "gamerpointmc904.mcsh.io", port: Number(process.env.BOT7_PORT || 25565), edition: "java", password: process.env.BOT7_PASSWORD || "Notgpbot7", disconnectInterval: 0, reconnectDelay: 300000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 },
+  "8": { name: "meamea", host: process.env.BOT8_HOST || "gpmcbot8.mcsh.io", port: Number(process.env.BOT8_PORT || 25565), edition: "java", password: process.env.BOT8_PASSWORD || "Notgpbot8", disconnectInterval: 0, reconnectDelay: 300000, routeDelay: DEFAULT_ROUTE, loginDelay: DEFAULT_LOGIN, statusCheckInterval: 5000 }
+}
 
 const savedConfigs = loadSavedConfigs();
 for (const id of Object.keys(configs)) {
@@ -108,7 +103,7 @@ function state() {
   const out = {};
   for (const id of Object.keys(bots)) {
     const c = configs[id];
-    out[id] = { running: !!bots[id].proc, name: c.name, target: c.target, mode: c.mode, edition: c.edition || "java", host: c.host, proxyHost: c.proxyHost, port: c.port, monitor: !!bots[id].monitor, serverStatus: bots[id].status, players: bots[id].players, actualServer: bots[id].actualServer, password: c.password, disconnectInterval: c.disconnectInterval, reconnectDelay: c.reconnectDelay, routeDelay: c.routeDelay, loginDelay: c.loginDelay };
+    out[id] = { running: !!bots[id].proc, name: c.name, edition: c.edition || "java", host: c.host, port: c.port, monitor: !!bots[id].monitor, serverStatus: bots[id].status, players: bots[id].players, password: c.password, disconnectInterval: c.disconnectInterval, reconnectDelay: c.reconnectDelay, routeDelay: c.routeDelay, loginDelay: c.loginDelay, statusCheckInterval: c.statusCheckInterval || 5000 };
   }
   return out;
 }
@@ -120,12 +115,12 @@ function startBot(id) {
   const b = bots[id], c = configs[id];
   if (!b) return { ok: false, error: "Unknown bot" };
   if (b.proc) return { ok: false, error: "Bot already running" };
-  const connectHost = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;
-  const env = { ...process.env, BOT_EDITION: c.edition || "java", VELOCITY_HOST: HOST, VELOCITY_PORT: String(VELOCITY_PORT), BOT_HOST: connectHost, BOT_PORT: String(c.port), DIRECT_CONNECT: c.mode === "direct" ? "true" : "false", BOT_TARGET: c.target, BOT_PASSWORD: c.password, BOT_NAME: c.name, DISCONNECT_INTERVAL_MS: String(c.disconnectInterval), RECONNECT_DELAY_MS: String(c.reconnectDelay), ROUTE_DELAY_MS: String(c.routeDelay), LOGIN_DELAY_MS: String(c.loginDelay), MC_VERSION: process.env.MC_VERSION || "1.21.11" };
+  const connectHost = c.host;
+  const env = { ...process.env, BOT_EDITION: c.edition || "java", BOT_HOST: connectHost, BOT_PORT: String(c.port), DIRECT_CONNECT: "true", BOT_TARGET: "lobby", BOT_PASSWORD: c.password, BOT_NAME: c.name, DISCONNECT_INTERVAL_MS: String(c.disconnectInterval), RECONNECT_DELAY_MS: String(c.reconnectDelay), ROUTE_DELAY_MS: String(c.routeDelay), LOGIN_DELAY_MS: String(c.loginDelay), MC_VERSION: process.env.MC_VERSION || "1.21.11" };
   const entry = (c.edition || "java") === "bedrock" ? path.join(ROOT, "bedrock-bot.js") : BOT_ENTRY;
   const child = spawn(process.execPath, [entry], { cwd: ROOT, env, stdio: ["pipe", "pipe", "pipe"] });
   b.proc = child; b.actualServer = "connecting"; b.lastStart = Date.now();
-  addLog(id, `STARTED ${c.name} -> ${c.target} @ ${connectHost}:${c.port} (${c.mode})`);
+  addLog(id, `STARTED ${c.name} @ ${connectHost}:${c.port} (${c.edition || "java"})`);
   child.stdout.on("data", d => d.toString().split(/\r?\n/).filter(Boolean).forEach(x => { const detected = detectServer(x); if (detected) b.actualServer = detected; addLog(id, x); broadcastState(); }));
   child.stderr.on("data", d => d.toString().split(/\r?\n/).filter(Boolean).forEach(x => { if (/Chunk size is 63 but only 29 was read/i.test(x)) return; addLog(id, `[ERR] ${x}`); }));
   child.stdin.on("error", err => addLog(id, `[STDIN ERROR] ${err.message}`));
@@ -140,16 +135,14 @@ function stopBot(id) {
 function updateConfig(id, body) {
   const c = configs[id]; if (!c) return { ok: false, error: "Unknown bot" };
   if (body.name !== undefined) { const name = String(body.name).trim(); if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) return { ok: false, error: "Invalid bot name (1-16 letters, numbers, underscore)" }; c.name = name; }
-  if (body.target !== undefined) { const t = String(body.target).trim().toLowerCase(); if (!/^[a-z0-9_-]{1,32}$/.test(t)) return { ok: false, error: "Invalid target server" }; c.target = t; }
-  if (body.mode !== undefined) { const m = String(body.mode).trim().toLowerCase(); if (m !== "direct" && m !== "proxy") return { ok: false, error: "Invalid connection mode" }; c.mode = m; }
   if (body.edition !== undefined) { const e = String(body.edition).trim().toLowerCase(); if (e !== "java" && e !== "bedrock") return { ok:false, error:"Edition must be Java or Bedrock" }; if (e !== (c.edition || "java") && body.port === undefined && c.port === 25565 && e === "bedrock") c.port = 19132; else if (e === "java" && c.port === 19132 && body.port === undefined) c.port = 25565; c.edition = e; }
   if (body.password !== undefined) { const p = String(body.password); if (!p || p.length > 100) return { ok: false, error: "Invalid password" }; c.password = p; }
   if (body.host !== undefined) { const h = String(body.host).trim().toLowerCase(); if (!/^[a-z0-9.-]{1,253}$/.test(h)) return { ok: false, error: "Invalid host" }; c.host = h; }
-  if (body.proxyHost !== undefined) { const h = String(body.proxyHost).trim().toLowerCase(); if (!/^[a-z0-9.-]{1,253}$/.test(h)) return { ok: false, error: "Invalid proxy host" }; c.proxyHost = h; }
   if (body.port !== undefined) { const n = Number(body.port); if (!Number.isInteger(n) || n < 1 || n > 65535) return { ok: false, error: "Invalid port" }; c.port = n; }
   for (const [key, min, max] of [["disconnectInterval",0,86400000],["routeDelay",0,600000],["loginDelay",0,60000]]) {
     if (body[key] !== undefined) { const n = Number(body[key]); if (!Number.isFinite(n) || n < min || n > max) return { ok:false, error:`Invalid ${key}` }; c[key] = Math.round(n); }
   }
+  if (body.statusCheckInterval !== undefined) { const n=Number(body.statusCheckInterval); if(!Number.isFinite(n)||n<1||n>300) return {ok:false,error:"Status check interval must be 1-300 seconds"}; c.statusCheckInterval=Math.round(n*1000); }
   if (body.reconnectDelay !== undefined) { const n = Number(body.reconnectDelay); if (!Number.isFinite(n) || n < 3000 || n > 86400000) return { ok:false, error:"Invalid reconnect delay (3-86400 seconds)" }; c.reconnectDelay = Math.round(n); }
   if (!saveConfigs()) return { ok:false, error:"Could not save settings on server" };
   return { ok: true };
@@ -170,21 +163,21 @@ app.post("/logout", (req,res) => {
   res.json({ok:true});
 });
 app.get("/health",(_req,res)=>res.status(200).send("GamerPointMC Bot Panel OK"));
-app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,host:HOST,port:VELOCITY_PORT,serverOptions:SERVER_OPTIONS,bots:state()}));
+app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
 app.post("/api/bots/:id/start",requireAuth,(req,res)=>res.json(startBot(req.params.id)));
 app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));
 app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const b=bots[req.params.id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); stopMonitor(req.params.id); const result=stopBot(req.params.id); addLog(req.params.id,"[panel] LOGIN OFF: monitoring and bot activity disabled."); broadcastState(); res.json({ok:true,stopped:result.ok}); });
 async function readServerStatus(c) {
-  const host = c.mode === "proxy" ? (c.proxyHost || HOST) : c.host;
+  const host = c.host;
   const edition = c.edition || "java";
   const address = `${host}:${c.port}`;
   const response = await fetch(`${STATUS_API}/${edition}/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`Status service HTTP ${response.status}`);
   const data = await response.json();
   const online = Number(data.players?.online ?? 0), max = Number(data.players?.max ?? 0);
-  return { online: data.online === true, count: online, max, raw: data };
+  return { online: data.online === true || max > 0 || online > 0, count: online, max, raw: data };
 }
 async function checkMonitor(id) {
   const b=bots[id], c=configs[id]; if(!b?.monitor || b.checking) return; b.checking=true;
@@ -195,7 +188,7 @@ async function checkMonitor(id) {
   } catch(e) { b.status="unknown"; b.players="unknown"; addLog(id,`[STATUS] Check failed; no automatic action taken: ${e.message}`); }
   finally { b.checking=false; broadcastState(); }
 }
-function startMonitor(id) { const b=bots[id]; if(!b)return {ok:false,error:"Unknown bot"}; if(b.monitor)return {ok:true}; b.monitor=setInterval(()=>checkMonitor(id),30000); b.status="checking"; addLog(id,"[STATUS] Player Status Auto Mode enabled (checks every 30 seconds)."); checkMonitor(id); broadcastState(); return {ok:true}; }
+function startMonitor(id) { const b=bots[id]; if(!b)return {ok:false,error:"Unknown bot"}; if(b.monitor)return {ok:true}; const seconds=Math.max(1,Number(configs[id].statusCheckInterval)||5); b.monitor=setInterval(()=>checkMonitor(id),seconds*1000); b.status="checking"; addLog(id,`[STATUS] Player Status Auto Mode enabled (checks every ${seconds} seconds).`); checkMonitor(id); broadcastState(); return {ok:true}; }
 function stopMonitor(id) { const b=bots[id]; if(!b)return; if(b.monitor)clearInterval(b.monitor); b.monitor=null; b.status="monitor off"; broadcastState(); }
 app.post("/api/bots/:id/monitor/start",requireAuth,(req,res)=>res.json(startMonitor(req.params.id)));
 app.post("/api/bots/:id/monitor/stop",requireAuth,(req,res)=>{stopMonitor(req.params.id);addLog(req.params.id,"[STATUS] Player Status Auto Mode disabled.");res.json({ok:true});});
