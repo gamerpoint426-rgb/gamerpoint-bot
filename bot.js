@@ -40,6 +40,8 @@ function handlePanelInput(line) {
   const raw = String(line || "").trim();
   if (!raw || !bot || stopping) return;
   try {
+    if (raw === "AUTH:OFF") { autoAuthEnabled = false; cancelLoginTimer(); log("Automatic authentication disabled."); return; }
+    if (raw === "AUTH:ON") { autoAuthEnabled = true; log("Automatic authentication enabled."); return; }
     if (raw.startsWith("CMD:")) {
       const command = raw.slice(4).trim();
       if (!command) return;
