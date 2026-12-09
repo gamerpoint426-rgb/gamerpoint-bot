@@ -267,7 +267,6 @@ async function checkMonitor(id) {
 function startMonitor(id) {
   const b=bots[id];
   if (!b) return {ok:false,error:"Unknown bot"};
-  if (b.loginOff) return {ok:false,error:"Login is OFF. Press Login On first."};
   if (b.monitor) return {ok:true};
   b.monitor=setInterval(()=>checkMonitor(id),5000);
   b.status="checking";
