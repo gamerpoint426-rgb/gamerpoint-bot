@@ -45,7 +45,7 @@ function saveConfigs() {
   }
 }
 
-const BOT_COUNT = Math.max(1, Math.min(100, Number.parseInt(process.env.BOT_COUNT || "8", 10) || 8));
+const BOT_COUNT = Math.max(1, Math.min(100, Number.parseInt(process.env.BOT_COUNT || "20", 10) || 8));
 const legacyDefaults = {
   "1": ["Hub", "play.gamerpointmc.qzz.io", 25565, 0],
   "2": ["Arcade", "play.gamerpointmc.qzz.io", 25565, 0],
@@ -195,16 +195,11 @@ app.get("/health",(_req,res)=>res.status(200).send("GamerPointMC Bot Panel OK"))
 app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
-app.post("/api/bots/start-all",requireAuth,async(req,res)=>{
+app.post("/api/bots/start-all",requireAuth,(req,res)=>{
   const requested=Number(req.body?.count || Object.keys(bots).length);
   if(!Number.isInteger(requested)||requested<1||requested>Object.keys(bots).length)return res.status(400).json({ok:false,error:`Choose between 1 and ${Object.keys(bots).length} bots`});
-  const results=[];
-  for(const id of Object.keys(bots).slice(0,requested)){
-    if(bots[id].proc){results.push({id,ok:true,alreadyRunning:true});continue;}
-    results.push({id,...startBot(id)});
-    await new Promise(resolve=>setTimeout(resolve,350));
-  }
-  broadcastState();res.json({ok:true,results});
+  const results=Object.keys(bots).slice(0,requested).map(id=>({id,...(bots[id].proc?{ok:true,alreadyRunning:true}:startBot(id))}));
+  broadcastState();res.json({ok:true,results,started:results.filter(x=>x.ok&&!x.alreadyRunning).length});
 });
 app.post("/api/bots/stop-all",requireAuth,(req,res)=>{
   const results=Object.keys(bots).map(id=>({id,...(bots[id].proc?stopBot(id):{ok:true,alreadyStopped:true})}));
