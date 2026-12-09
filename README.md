@@ -1,6 +1,6 @@
 # GamerPointMC Bot Panel
 
-Node.js control panel for Java (Mineflayer) and Bedrock (bedrock-protocol) Minecraft bots.
+Node.js control panel for Java (Mineflayer) and optional Bedrock (bedrock-protocol) Minecraft bots.
 
 ## Run locally / Android Termux
 
@@ -17,7 +17,19 @@ export BOT_COUNT=8
 npm start
 ```
 
+The default installation includes Java Edition support and deliberately leaves out the native Bedrock/RakNet dependency. This avoids a long native C++ compilation that currently fails with the Clang toolchain on some Android/Termux devices.
+
 Open `http://127.0.0.1:3000` in your phone browser. Keep the Termux session running while you want the panel and bots online.
+
+## Optional Bedrock Edition support
+
+Bedrock support is separate because its RakNet native module may need a platform-specific C++ build. On a compatible Linux environment, install it with:
+
+```sh
+npm run install:bedrock
+```
+
+Android/Termux may still be unable to compile this native dependency. The Java panel and Java bots do not require it. If Bedrock is selected without the package installed, the bot console prints an installation hint and exits instead of failing with an unclear module error.
 
 ## Railway
 
@@ -28,6 +40,8 @@ Set these variables in Railway:
 - `PANEL_PASSWORD`: a strong password for the web panel (do not keep the default).
 - `BOT_COUNT`: number of bot slots to create (default `8`, maximum `100`).
 - `DATA_DIR`: optional persistent-volume mount path, e.g. `/data`, so saved bot settings survive redeploys.
+
+To enable Bedrock bots on Railway, add `npm run install:bedrock` to the build/install process on a compatible Linux build environment.
 
 ## Bot accounts and configuration
 
@@ -40,6 +54,6 @@ Login On/Off controls only automatic `/login` and `/register` messages. It does 
 ## Minecraft editions
 
 - Java Edition uses the Mineflayer client and normally uses port `25565`.
-- Bedrock Edition uses bedrock-protocol and normally uses port `19132`.
+- Bedrock Edition uses bedrock-protocol and normally uses port `19132`; install the optional dependency first.
 
-Set the correct server address, edition, and port in the bot's Settings panel. If a Bedrock connection fails, inspect that bot's Console and use the exact error message to diagnose protocol, address, or server-side restrictions.
+Set the correct server address, edition, and port in the bot's Settings panel. If a connection fails, inspect that bot's Console and use the exact error message to diagnose protocol, address, or server-side restrictions.
