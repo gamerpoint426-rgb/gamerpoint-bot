@@ -8,7 +8,7 @@ const fs = require("fs");
 const STATUS_API = "https://api.mcstatus.io/v2/status";
 
 const PORT = Number(process.env.PORT || process.env.PANEL_PORT || 3000);
-const PANEL_PASSWORD = process.env.PANEL_PASSWORD || "NotgpPanel1";
+const PANEL_PASSWORD = process.env.PANEL_PASSWORD || "gamerpoint";
 const ROOT = path.resolve(__dirname, "..");
 const BOT_ENTRY = process.env.BOT_ENTRY || path.join(ROOT, "bot.js");
 const DEFAULT_DISCONNECT = Number(process.env.DISCONNECT_INTERVAL_MS || 0);
@@ -92,7 +92,7 @@ for (const id of Object.keys(configs)) {
 saveConfigs();
 
 const bots = {};
-for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false, loginOff: configs[id].autoAuthEnabled === false };
+for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: false, status: "unknown", players: "unknown", checking: false, loginOff: configs[id].autoAuthEnabled === false };
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
 // Authentication is carried by a signed cookie, so a Render restart cannot invalidate
 // the panel session merely because the server cannot write /data. No plaintext password is stored.
