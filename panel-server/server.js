@@ -228,8 +228,8 @@ async function readServerStatus(c) {
   const host = c.host;
   const edition = c.edition || "java";
   const address = host + ":" + c.port;
-  // Keep the request timeout below the 5-second polling period.
-  const response = await fetch(STATUS_API + "/" + edition + "/" + encodeURIComponent(address), { signal: AbortSignal.timeout(4500) });
+  // Status providers can be slow when many bots are monitored. Allow up to 12 seconds.
+  const response = await fetch(STATUS_API + "/" + edition + "/" + encodeURIComponent(address), { signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error("Status service HTTP " + response.status);
   const data = await response.json();
   if (!data.players || data.players.online == null || data.players.max == null) throw new Error("Status response did not include a valid player count");
@@ -266,10 +266,12 @@ function startMonitor(id) {
   const b=bots[id];
   if (!b) return {ok:false,error:"Unknown bot"};
   if (b.monitor) return {ok:true};
-  b.monitor=setInterval(()=>checkMonitor(id),5000);
+  const botIndex=Object.keys(bots).indexOf(id);
+  // Spread checks across the fleet instead of hitting the status API simultaneously.
+  b.monitor=setInterval(()=>setTimeout(()=>checkMonitor(id),botIndex*350),15000);
   b.status="checking";
-  addLog(id,"[STATUS] Automatic server monitoring enabled (checks every 5 seconds).");
-  checkMonitor(id);
+  addLog(id,"[STATUS] Automatic server monitoring enabled (checks every 15 seconds).");
+  setTimeout(()=>checkMonitor(id),botIndex*350);
   broadcastState();
   return {ok:true};
 }
@@ -302,7 +304,7 @@ app.post("/api/bots/:id/clear",requireAuth,(req,res)=>{
   const b=bots[req.params.id]; if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
   b.log=[]; if(wss) wss.clients.forEach(ws=>{if(ws.readyState===WebSocket.OPEN&&ws.authed) ws.send(JSON.stringify({type:"clear",id:req.params.id}));}); res.json({ok:true});
 });
-app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);bots[id].monitor=setInterval(()=>checkMonitor(id),5000);addLog(id,"[STATUS] Monitoring continues every 5 seconds.");}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>{if(!bots[id].proc)startBot(id);},1200);}res.json(r);});
+app.post("/api/bots/:id/config",requireAuth,(req,res)=>{const id=req.params.id;const r=updateConfig(id,req.body||{});if(!r.ok)return res.status(400).json(r);addLog(id,"[panel] Settings updated");if(bots[id].monitor){clearInterval(bots[id].monitor);const botIndex=Object.keys(bots).indexOf(id);bots[id].monitor=setInterval(()=>setTimeout(()=>checkMonitor(id),botIndex*350),15000);addLog(id,"[STATUS] Monitoring continues every 15 seconds.");}broadcastState();if(bots[id].proc){stopBot(id);setTimeout(()=>{if(!bots[id].proc)startBot(id);},1200);}res.json(r);});
 
 const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,path:"/ws"});
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
