@@ -32,7 +32,7 @@ let periodicDisconnectTimer = null;
 let loginTimer = null;
 let loginAttempts = 0;
 let routeAttempts = 0;
-let stopping = false;
+let stopping = false;\nlet autoAuthEnabled = String(process.env.AUTO_AUTH || "true").toLowerCase() !== "false";
 
 function log(msg) { console.log(`[${USERNAME}] ${msg}`); }
 function handlePanelInput(line) {
@@ -200,7 +200,7 @@ function isLoginPrompt(text) {
 function cancelLoginTimer() { if (loginTimer) { clearTimeout(loginTimer); loginTimer = null; } }
 
 function sendRegister() {
-  if (!bot || stopping || authenticated || loginSent) return;
+  if (!autoAuthEnabled || !bot || stopping || authenticated || loginSent) return;
   cancelLoginTimer();
   loginSent = true;
   log("Authentication prompt detected; sending registration command once.");
@@ -276,7 +276,7 @@ function connect() {
     log(DIRECT_CONNECT ? `Connected directly to ${HOST}:${PORT}; waiting for authentication.` : "Connected to proxy; waiting for authentication.");
     loginTimer = setTimeout(() => {
       loginTimer = null;
-      if (!authenticated && !loginSent) sendLogin();
+      if (autoAuthEnabled && !authenticated && !loginSent) sendLogin();
       // Fallback for auth plugins that do not emit a recognizable success
       // message: after the login command has had time to complete, try the
       // requested Velocity server. This is still guarded by routeSent and
