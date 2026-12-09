@@ -60,7 +60,7 @@ const configs = {};
 for (let n = 1; n <= BOT_COUNT; n++) {
   const id = String(n), legacy = legacyDefaults[id];
   configs[id] = {
-    name: legacy?.[0] || `__bot${id}`,
+    name: `__bot${id}`,
     host: process.env[`BOT${id}_HOST`] || legacy?.[1] || process.env.BOT_HOST || "play.gamerpointmc.qzz.io",
     port: Number(process.env[`BOT${id}_PORT`] || legacy?.[2] || process.env.BOT_PORT || 25565),
     edition: "java",
@@ -209,7 +209,7 @@ app.post("/api/bots/stop-all",requireAuth,(req,res)=>{
 });
 app.post("/api/global-config",requireAuth,(req,res)=>{
   const body=req.body||{}, updates={};
-  if(body.edition!==undefined){const e=String(body.edition).toLowerCase();if(!["java","bedrock"].includes(e))return res.status(400).json({ok:false,error:"Edition must be Java or Bedrock"});updates.edition=e;}
+  if(body.edition!==undefined){const e=String(body.edition).toLowerCase();if(!["java","bedrock"].includes(e))return res.status(400).json({ok:false,error:"Edition must be Java or Bedrock"});updates.edition=e;if(body.port===undefined)updates.port=e==="bedrock"?19132:25565;}
   if(body.host!==undefined){const h=String(body.host).trim().toLowerCase();if(!/^[a-z0-9.-]{1,253}$/.test(h))return res.status(400).json({ok:false,error:"Invalid host"});updates.host=h;}
   if(body.port!==undefined){const n=Number(body.port);if(!Number.isInteger(n)||n<1||n>65535)return res.status(400).json({ok:false,error:"Invalid port"});updates.port=n;}
   if(body.password!==undefined){const p=String(body.password);if(!p||p.length>100)return res.status(400).json({ok:false,error:"Invalid password"});updates.password=p;}
@@ -222,8 +222,8 @@ app.post("/api/global-config",requireAuth,(req,res)=>{
 });
 app.post("/api/bots/:id/start",requireAuth,(req,res)=>{const id=req.params.id;if(!bots[id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json(startBot(id));});
 app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));
-app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=true; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:OFF\\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER OFF. Bot and monitor remain running."); broadcastState(); res.json({ok:true,loginOff:true}); });
-app.post("/api/bots/:id/login-on",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=false; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:ON\\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER ON. Bot keeps its current running state."); broadcastState(); res.json({ok:true,loginOff:false}); });
+app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=true; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:OFF\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER OFF. Bot and monitor remain running."); broadcastState(); res.json({ok:true,loginOff:true}); });
+app.post("/api/bots/:id/login-on",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=false; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:ON\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER ON. Bot keeps its current running state."); broadcastState(); res.json({ok:true,loginOff:false}); });
 async function readServerStatus(c) {
   const host = c.host;
   const edition = c.edition || "java";
