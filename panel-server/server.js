@@ -64,7 +64,7 @@ for (let n = 1; n <= BOT_COUNT; n++) {
     host: process.env[`BOT${id}_HOST`] || legacy?.[1] || process.env.BOT_HOST || "play.gamerpointmc.qzz.io",
     port: Number(process.env[`BOT${id}_PORT`] || legacy?.[2] || process.env.BOT_PORT || 25565),
     edition: "java",
-    password: process.env[`BOT${id}_PASSWORD`] || `bot__${id}`,
+    password: process.env[`BOT${id}_PASSWORD`] || `bot__${id}`,\n    autoAuthEnabled: true,
     disconnectInterval: DEFAULT_DISCONNECT,
     reconnectDelay: legacy?.[3] || 60000,
     routeDelay: DEFAULT_ROUTE,
@@ -90,7 +90,7 @@ for (const id of Object.keys(configs)) {
 saveConfigs();
 
 const bots = {};
-for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false, loginOff: false };
+for (const id of Object.keys(configs)) bots[id] = { proc: null, log: [], actualServer: "unknown", lastStart: null, monitor: null, status: "unknown", players: "unknown", checking: false, loginOff: configs[id].autoAuthEnabled === false };
 const SESSION_MAX_AGE = 30 * 24 * 60 * 60; // 30 days
 // Authentication is carried by a signed cookie, so a Render restart cannot invalidate
 // the panel session merely because the server cannot write /data. No plaintext password is stored.
@@ -222,8 +222,8 @@ app.post("/api/global-config",requireAuth,(req,res)=>{
 });
 app.post("/api/bots/:id/start",requireAuth,(req,res)=>{const id=req.params.id;if(!bots[id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json(startBot(id));});
 app.post("/api/bots/:id/stop",requireAuth,(req,res)=>res.json(stopBot(req.params.id)));
-app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=true; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:OFF\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER OFF. Bot and monitor remain running."); broadcastState(); res.json({ok:true,loginOff:true}); });
-app.post("/api/bots/:id/login-on",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=false; if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:ON\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER ON. Bot keeps its current running state."); broadcastState(); res.json({ok:true,loginOff:false}); });
+app.post("/api/bots/:id/login-off",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=true; configs[id].autoAuthEnabled=false; if(!saveConfigs())return res.status(500).json({ok:false,error:"Could not save Login Off state"}); if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:OFF\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER OFF. Bot and monitor remain running."); broadcastState(); res.json({ok:true,loginOff:true}); });
+app.post("/api/bots/:id/login-on",requireAuth,(req,res)=>{ const id=req.params.id,b=bots[id]; if(!b)return res.status(404).json({ok:false,error:"Unknown bot"}); b.loginOff=false; configs[id].autoAuthEnabled=true; if(!saveConfigs())return res.status(500).json({ok:false,error:"Could not save Login On state"}); if(b.proc?.stdin&&!b.proc.stdin.destroyed)b.proc.stdin.write("AUTH:ON\n"); addLog(id,"[panel] AUTO LOGIN/REGISTER ON. Bot keeps its current running state."); broadcastState(); res.json({ok:true,loginOff:false}); });
 async function readServerStatus(c) {
   const host = c.host;
   const edition = c.edition || "java";
