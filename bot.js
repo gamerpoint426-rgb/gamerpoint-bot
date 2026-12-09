@@ -32,7 +32,8 @@ let periodicDisconnectTimer = null;
 let loginTimer = null;
 let loginAttempts = 0;
 let routeAttempts = 0;
-let stopping = false;\nlet autoAuthEnabled = String(process.env.AUTO_AUTH || "true").toLowerCase() !== "false";
+let stopping = false;
+let autoAuthEnabled = String(process.env.AUTO_AUTH || "true").toLowerCase() !== "false";
 
 function log(msg) { console.log(`[${USERNAME}] ${msg}`); }
 function handlePanelInput(line) {
@@ -59,7 +60,8 @@ process.stdin.setEncoding("utf8");
 let panelInputBuffer = "";
 process.stdin.on("data", chunk => {
   panelInputBuffer += chunk;
-  const lines = panelInputBuffer.split(/\r?\n/);
+  const lines = panelInputBuffer.split(/\r?
+/);
   panelInputBuffer = lines.pop() || "";
   for (const line of lines) handlePanelInput(line);
 });
