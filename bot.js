@@ -38,10 +38,11 @@ let autoAuthEnabled = String(process.env.AUTO_AUTH || "true").toLowerCase() !== 
 function log(msg) { console.log(`[${USERNAME}] ${msg}`); }
 function handlePanelInput(line) {
   const raw = String(line || "").trim();
-  if (!raw || !bot || stopping) return;
+  if (!raw || stopping) return;
   try {
     if (raw === "AUTH:OFF") { autoAuthEnabled = false; cancelLoginTimer(); log("Automatic authentication disabled."); return; }
     if (raw === "AUTH:ON") { autoAuthEnabled = true; log("Automatic authentication enabled."); return; }
+    if (!bot) return;
     if (raw.startsWith("CMD:")) {
       const command = raw.slice(4).trim();
       if (!command) return;
