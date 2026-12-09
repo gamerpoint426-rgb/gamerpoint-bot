@@ -195,6 +195,8 @@ app.get("/health",(_req,res)=>res.status(200).send("GamerPointMC Bot Panel OK"))
 app.get("/api/config",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/state",requireAuth,(_req,res)=>res.json({ok:true,bots:state()}));
 app.get("/api/logs/:id",requireAuth,(req,res)=>{if(!bots[req.params.id])return res.status(404).json({ok:false,error:"Unknown bot"});res.json({ok:true,log:bots[req.params.id].log});});
+app.get("/api/logs/all",requireAuth,(_req,res)=>{const entries=[];for(const id of Object.keys(bots))for(const line of bots[id].log)entries.push({id,line});entries.sort((a,b)=>a.line.localeCompare(b.line));res.json({ok:true,entries});});
+app.post("/api/logs/all/clear",requireAuth,(_req,res)=>{for(const id of Object.keys(bots))bots[id].log=[];if(wss)wss.clients.forEach(ws=>{if(ws.readyState===WebSocket.OPEN&&ws.authed)ws.send(JSON.stringify({type:"clear-all"}));});res.json({ok:true});});
 app.post("/api/bots/start-all",requireAuth,(req,res)=>{
   const requested=Number(req.body?.count || Object.keys(bots).length);
   if(!Number.isInteger(requested)||requested<1||requested>Object.keys(bots).length)return res.status(400).json({ok:false,error:`Choose between 1 and ${Object.keys(bots).length} bots`});
@@ -286,6 +288,15 @@ app.post("/api/bots/:id/send",requireAuth,(req,res)=>{
   const payload=`${type === "command" ? "CMD:" : "CHAT:"}${text.replace(/\r?\n/g," ")}\n`;
   try { b.proc.stdin.write(payload); addLog(req.params.id, `[panel] Sent ${type}: ${text}`); res.json({ok:true}); }
   catch(e) { res.status(500).json({ok:false,error:e.message}); }
+});
+app.post("/api/send-all",requireAuth,(req,res)=>{
+  const text=String(req.body?.text||"").trim(),type=String(req.body?.type||"chat").toLowerCase();
+  if(!text||text.length>500)return res.status(400).json({ok:false,error:"Message/command must be 1-500 characters"});
+  if(type!=="chat"&&type!=="command")return res.status(400).json({ok:false,error:"Invalid send type"});
+  const payload=(type==="command"?"CMD:":"CHAT:")+text.replace(/\r?\n/g," ")+"\n";
+  const results=[];
+  for(const id of Object.keys(bots)){const b=bots[id];if(!b.proc||!b.proc.stdin||b.proc.stdin.destroyed){results.push({id,ok:false,error:"Bot is not running"});continue;}try{b.proc.stdin.write(payload);addLog(id,"[panel] Sent to all bots — "+type+": "+text);results.push({id,ok:true});}catch(e){results.push({id,ok:false,error:e.message});}}
+  res.json({ok:true,results,sent:results.filter(x=>x.ok).length});
 });
 app.post("/api/bots/:id/clear",requireAuth,(req,res)=>{
   const b=bots[req.params.id]; if(!b) return res.status(404).json({ok:false,error:"Unknown bot"});
