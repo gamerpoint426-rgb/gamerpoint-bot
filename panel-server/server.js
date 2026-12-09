@@ -64,7 +64,8 @@ for (let n = 1; n <= BOT_COUNT; n++) {
     host: process.env[`BOT${id}_HOST`] || legacy?.[1] || process.env.BOT_HOST || "play.gamerpointmc.qzz.io",
     port: Number(process.env[`BOT${id}_PORT`] || legacy?.[2] || process.env.BOT_PORT || 25565),
     edition: "java",
-    password: process.env[`BOT${id}_PASSWORD`] || `bot__${id}`,\n    autoAuthEnabled: true,
+    password: process.env[`BOT${id}_PASSWORD`] || `bot__${id}`,
+    autoAuthEnabled: true,
     disconnectInterval: DEFAULT_DISCONNECT,
     reconnectDelay: legacy?.[3] || 60000,
     routeDelay: DEFAULT_ROUTE,
@@ -76,7 +77,8 @@ for (let n = 1; n <= BOT_COUNT; n++) {
 const savedConfigs = loadSavedConfigs();
 for (const id of Object.keys(configs)) {
   if (savedConfigs[id] && typeof savedConfigs[id] === "object") {
-    const saved = { ...savedConfigs[id] };\n    if (saved.autoAuthEnabled === undefined && saved.loginOff !== undefined) saved.autoAuthEnabled = !saved.loginOff;
+    const saved = { ...savedConfigs[id] };
+    if (saved.autoAuthEnabled === undefined && saved.loginOff !== undefined) saved.autoAuthEnabled = !saved.loginOff;
     if (["Hub","Arcade","Bedwars","Skywars","Wammu","cat","Wammmu","meamea"].includes(saved.name)) delete saved.name;
     if (/^Notgpbot\d+$/.test(String(saved.password || ""))) delete saved.password;
     Object.assign(configs[id], saved);
