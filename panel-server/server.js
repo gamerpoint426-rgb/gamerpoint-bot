@@ -173,6 +173,7 @@ function updateConfig(id, body) {
   }
   if (body.reconnectDelay !== undefined) { const n = Number(body.reconnectDelay); if (!Number.isFinite(n) || n < 3000 || n > 86400000) return { ok:false, error:"Invalid reconnect delay (3-86400 seconds)" }; c.reconnectDelay = Math.round(n); }
   if (!saveConfigs()) return { ok:false, error:"Could not save settings on server" };
+  if (body.monitorEnabled !== undefined) { if (body.monitorEnabled) startMonitor(id); else stopMonitor(id); }
   return { ok: true };
 }
 
@@ -276,6 +277,7 @@ function startMonitor(id) {
   return {ok:true};
 }
 function stopMonitor(id) { const b=bots[id]; if(!b)return; if(b.monitor)clearInterval(b.monitor); b.monitor=null; b.status="monitor off"; broadcastState(); }
+app.post("/api/monitor/all",requireAuth,(req,res)=>{ const enabled=!!req.body?.enabled; for(const id of Object.keys(bots)){ if(enabled) startMonitor(id); else stopMonitor(id); } broadcastState(); res.json({ok:true,enabled}); });
 app.post("/api/bots/:id/monitor/start",requireAuth,(req,res)=>res.json(startMonitor(req.params.id)));
 app.post("/api/bots/:id/monitor/stop",requireAuth,(req,res)=>{stopMonitor(req.params.id);addLog(req.params.id,"[STATUS] Player Status Auto Mode disabled.");res.json({ok:true});});
 app.post("/api/bots/:id/send",requireAuth,(req,res)=>{
@@ -300,7 +302,5 @@ const server=http.createServer(app); let wss; wss=new WebSocket.Server({server,p
 wss.on("connection",(ws,req)=>{ws.authed=isAuthed(req);if(!ws.authed)return ws.close(1008,"Unauthorized");ws.send(JSON.stringify({type:"state",bots:state()}));for(const id of Object.keys(bots))for(const line of bots[id].log.slice(-100))ws.send(JSON.stringify({type:"log",id,line}));});
 server.listen(PORT,"0.0.0.0",()=>{
   console.log(`GamerPointMC panel listening on 0.0.0.0:${PORT}`);
-  // Start monitoring automatically after every panel restart. Each bot is
-  // started/stopped only by its server player-count status.
-  setTimeout(()=>Object.keys(configs).forEach(startMonitor),1000);
+  // Monitoring stays OFF after every panel restart; users enable it manually.
 });
