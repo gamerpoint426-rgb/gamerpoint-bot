@@ -1,4 +1,12 @@
-const bedrock = require("bedrock-protocol");
+let bedrock;
+try {
+  bedrock = require("bedrock-protocol");
+} catch (error) {
+  console.error("[Bedrock] The optional bedrock-protocol package is not installed.");
+  console.error("[Bedrock] Install it with: npm run install:bedrock");
+  console.error("[Bedrock] On Android/Termux, its native RakNet dependency may not compile; Java Edition works without it.");
+  process.exit(1);
+}
 const { randomUUID } = require("crypto");
 const HOST=process.env.BOT_HOST||"localhost", PORT=Number(process.env.BOT_PORT||19132), USERNAME=process.env.BOT_NAME||"Bot", PASSWORD=process.env.BOT_PASSWORD||"", TARGET="lobby";
 const RECONNECT_DELAY=Math.max(3000,Number(process.env.RECONNECT_DELAY_MS||60000)), LOGIN_DELAY=Math.max(0,Number(process.env.LOGIN_DELAY_MS||1500)), ROUTE_DELAY=Math.max(0,Number(process.env.ROUTE_DELAY_MS||10000));
