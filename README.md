@@ -12,14 +12,14 @@ pkg install nodejs-lts git
 git clone https://github.com/gamerpoint426-rgb/gamerpoint-bot.git
 cd gamerpoint-bot
 npm install
-export PANEL_PASSWORD='choose-a-strong-panel-password'
+export PANEL_PASSWORD='gamerpoint'
 export BOT_COUNT=8
 npm start
 ```
 
 The default installation includes Java Edition support and deliberately leaves out the native Bedrock/RakNet dependency. This avoids a long native C++ compilation that currently fails with the Clang toolchain on some Android/Termux devices.
 
-Open `http://127.0.0.1:3000` in your phone browser. Keep the Termux session running while you want the panel and bots online.
+The panel password defaults to `gamerpoint`. You can override it with `PANEL_PASSWORD` if you want a different password. Automatic server status monitoring starts **OFF** for every bot; enable it manually with that bot's Status Check button.\n\nOpen `http://127.0.0.1:3000` in your phone browser. Keep the Termux session running while you want the panel and bots online.
 
 ## Optional Bedrock Edition support
 
