@@ -76,7 +76,7 @@ for (let n = 1; n <= BOT_COUNT; n++) {
 const savedConfigs = loadSavedConfigs();
 for (const id of Object.keys(configs)) {
   if (savedConfigs[id] && typeof savedConfigs[id] === "object") {
-    const saved = { ...savedConfigs[id] };
+    const saved = { ...savedConfigs[id] };\n    if (saved.autoAuthEnabled === undefined && saved.loginOff !== undefined) saved.autoAuthEnabled = !saved.loginOff;
     if (["Hub","Arcade","Bedwars","Skywars","Wammu","cat","Wammmu","meamea"].includes(saved.name)) delete saved.name;
     if (/^Notgpbot\d+$/.test(String(saved.password || ""))) delete saved.password;
     Object.assign(configs[id], saved);
