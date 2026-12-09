@@ -210,7 +210,7 @@ function sendRegister() {
   try { bot.chat(`/register ${PASSWORD} ${PASSWORD}`); } catch (err) { loginSent = false; log(`Register command error: ${err.message}`); }
 }
 function sendLogin() {
-  if (!bot || stopping || authenticated || loginSent) return;
+  if (!autoAuthEnabled || !bot || stopping || authenticated || loginSent) return;
   if (loginAttempts >= MAX_LOGIN_RETRIES) { log(`Login retry limit reached (${MAX_LOGIN_RETRIES}).`); return; }
   loginAttempts++;
   loginSent = true;
