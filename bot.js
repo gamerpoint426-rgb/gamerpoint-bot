@@ -60,8 +60,7 @@ process.stdin.setEncoding("utf8");
 let panelInputBuffer = "";
 process.stdin.on("data", chunk => {
   panelInputBuffer += chunk;
-  const lines = panelInputBuffer.split(/\r?
-/);
+  const lines = panelInputBuffer.split(/\r?\n/);
   panelInputBuffer = lines.pop() || "";
   for (const line of lines) handlePanelInput(line);
 });
